@@ -3,8 +3,10 @@ package com.chaohu.lovediarymodel.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 @Data
+@Accessors(chain = true)
 public class RegisterDTO {
     @NotBlank(message = "用户名不能为空")
     @Size(min = 3,max = 20,message = "用户名长度必须在3-20之间")

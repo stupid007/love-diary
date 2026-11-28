@@ -2,11 +2,13 @@
 package com.chaohu.lovediarymodel.dto;
 // 导入 Lombok Data
 import lombok.Data;
+import lombok.experimental.Accessors;
 // 导入 LocalDate，和 Couple 实体 anniversary 类型统一
 import java.time.LocalDate;
 
 // 情侣资料读模型：纪念日与昵称来自 couple，展示字段来自 couple_profile
 @Data
+@Accessors(chain = true)
 public class CoupleProfileDTO {
     // 恋爱纪念日，唯一真相源是 couple.anniversary
     private LocalDate anniversary;

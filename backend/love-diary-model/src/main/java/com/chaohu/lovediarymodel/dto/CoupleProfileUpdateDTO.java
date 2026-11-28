@@ -2,11 +2,13 @@
 package com.chaohu.lovediarymodel.dto;
 // 导入 Lombok Data
 import lombok.Data;
+import lombok.experimental.Accessors;
 // 导入 LocalDate
 import java.time.LocalDate;
 
 // 情侣资料更新请求体；共享字段双方可改，A/B 私有字段由 Service 按身份校验
 @Data
+@Accessors(chain = true)
 public class CoupleProfileUpdateDTO {
     // 恋爱纪念日，写回 couple.anniversary
     private LocalDate anniversary;

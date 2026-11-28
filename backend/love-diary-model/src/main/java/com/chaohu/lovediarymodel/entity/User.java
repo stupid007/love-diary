@@ -2,12 +2,14 @@ package com.chaohu.lovediarymodel.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 import java.time.LocalDateTime;
 
 import java.math.BigDecimal;
 @Data
 @TableName("user")
+@Accessors(chain = true)
 public class User {
 
     /** 主键。数据库是 BIGINT，所以 Java 侧要用 Long，不要用 Integer */

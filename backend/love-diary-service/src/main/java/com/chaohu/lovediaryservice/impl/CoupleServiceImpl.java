@@ -14,6 +14,7 @@ import com.chaohu.lovediarymodel.vo.CoupleVO;
 import com.chaohu.lovediarymodel.vo.InviteVO;
 import com.chaohu.lovediaryrepository.mapper.CoupleMapper;
 import com.chaohu.lovediaryrepository.mapper.UserMapper;
+import com.chaohu.lovediaryservice.CoupleProfileService;
 import com.chaohu.lovediaryservice.CoupleService;
 import com.chaohu.lovediaryservice.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,8 @@ public class CoupleServiceImpl extends ServiceImpl<CoupleMapper, Couple> impleme
     private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     // 随机数
     private static final Random RANDOM = new Random();
+    // 字段区追加：注入资料服务
+    private final CoupleProfileService coupleProfileService;
 
 
     // 1、邀请方生成邀请码
@@ -213,23 +216,13 @@ public class CoupleServiceImpl extends ServiceImpl<CoupleMapper, Couple> impleme
                 "羁绊已断", "愿你在没有彼此的日子里，依然发光", c.getId());
     }
     // ===== 6. 情侣资料 =====
+    // 用这段替换原 profile() 方法，委托给资料服务聚合
     @Override
     public CoupleProfileDTO profile() {
-        User me = me();
-        if (me.getCoupleId() == null) {
-            throw new BizException(ResultCode.COUPLE_NOT_FOUND);
-        }
-        Couple c = this.baseMapper.selectById(me.getCoupleId());
-        if (c == null) {
-            throw new BizException(ResultCode.COUPLE_NOT_FOUND);
-        }
-        CoupleProfileDTO dto = new CoupleProfileDTO();
-        // 实体 anniversary 是 LocalDate，DTO 是 LocalDateTime，需转换
-        dto.setAnniversary(c.getAnniversary() != null ? c.getAnniversary().atStartOfDay() : null);
-        dto.setNicknameA(c.getNicknameA());
-        dto.setNicknameB(c.getNicknameB());
-        return dto;
+        // 纪念日、昵称、展示字段统一由资料服务返回
+        return coupleProfileService.profile();
     }
+
     // 私有工具
     private User me() {
         // 获取登录用户

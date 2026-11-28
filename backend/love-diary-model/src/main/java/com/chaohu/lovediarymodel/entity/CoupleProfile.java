@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 // 导入 Lombok Data，自动生成 getter/setter
 import lombok.Data;
+import lombok.experimental.Accessors;
 // 导入 LocalDate 类型
 import java.time.LocalDate;
 // 导入 LocalDateTime 类型
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
 @Data
 // 指定数据库表名
 @TableName("couple_profile")
+@Accessors(chain = true)
 public class CoupleProfile {
     // 主键，数据库自增
     @TableId(type = IdType.AUTO)

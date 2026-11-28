@@ -1,6 +1,8 @@
 package com.chaohu.lovediarymodel.vo;
 
 import lombok.Data;
+import lombok.experimental.Accessors;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -8,6 +10,7 @@ import java.time.LocalDateTime;
  * 关系视图对象，前端 CoupleVO 接口与之对齐。
  */
 @Data
+@Accessors(chain = true)
 public class CoupleVO {
 
     private Long id;

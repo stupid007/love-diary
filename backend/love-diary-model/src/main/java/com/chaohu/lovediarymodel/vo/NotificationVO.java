@@ -1,6 +1,8 @@
 package com.chaohu.lovediarymodel.vo;
 
 import lombok.Data;
+import lombok.experimental.Accessors;
+
 import java.time.LocalDateTime;
 
 /**
@@ -8,6 +10,7 @@ import java.time.LocalDateTime;
  * 注意 isRead 在实体里是 Integer(0/1)，这里转成 Boolean 给前端。
  */
 @Data
+@Accessors(chain = true)
 public class NotificationVO {
 
     private Long id;

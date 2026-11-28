@@ -2,10 +2,12 @@
 package com.chaohu.lovediarymodel.vo;
 // 导入 Lombok Data
 import lombok.Data;
+import lombok.experimental.Accessors;
 // 导入 BigDecimal，经纬度用高精度
 import java.math.BigDecimal;
 // GIS 地图点位读模型，由 /couple/map-points 返回
 @Data
+@Accessors(chain = true)
 public class MapPointVO {
     // 用户 ID
     private Long userId;
