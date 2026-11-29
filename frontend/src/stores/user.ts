@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 //defineStore:定义一个Pinia store的函数
 import { defineStore } from 'pinia'
-import { loginApi, loginout, type LoginResult } from '@/api/auth'
+import { loginApi, loginout} from '@/api/auth'
 import { getToken, setToken, setUserInfo, getUserInfo, clearAuthStorage } from '@/utils/storage'
 
 //用户信息的形状,和后端LoginResult对应的字段

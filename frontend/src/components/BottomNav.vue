@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
-import { Document, Picture, Clock, Calendar, Sunny, User, Link} from '@element-plus/icons-vue'
+import { Document, Picture, Clock, Calendar, Sunny, User, Link } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,12 +37,13 @@ const navs = [
         path: '/settings',
         icon: User
     },
-        // 情侣关系入口（排在"我"之前）
+    // 情侣关系入口（排在"我"之前）
     {
-        label: '情侣关系绑定',
+        label: '情侣',
         path: '/couple',
         icon: Link
-    },
+    }
+
 ]
 </script>
 <template>
@@ -77,11 +78,15 @@ const navs = [
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 3px;
+    padding: 0 4px;
     color: #8c9db5;
-    font-size: 12px;
+    font-size: 11px;
+    white-space: nowrap;
     cursor: pointer;
 }
+
 
 .nav-icon {
     width: 22px;

@@ -1,126 +1,220 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+// 响应式 API
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+// 地球库
 import Globe from 'globe.gl'
+// 底部导航
 import BottomNav from '@/components/BottomNav.vue'
-
-const globeEl = ref<HTMLElement | null>(null)
-let globe: any = null
-
-// 1. 先定义点位的类型
+// 关系 store
+import { useCoupleStore } from '@/stores/couple'
+// 点位类型，对应后端 MapPointVO 再加一个前端算的距离
 interface CouplePoint {
-    id: number
+    // 用户 ID
+    userId: number
+    // 昵称
     name: string
+    // 纬度
     lat: number
+    // 经度
     lng: number
+    // 是否我
     isMe: boolean
-    city: string
-    distance: string
-    snippet: string
+    // 头像
     avatar: string
+    // 城市
+    city: string
+    // 完整位置名
+    locationName: string
+    // 一句话
+    snippet: string
+    // 颜色
+    color: string
+    // 在一起天数
+    daysTogether: number
+    // 是否设了位置
+    hasLocation: boolean
+    // 前端算的距离文案
+    distance: string
 }
-
-// 2. points 数组加上类型
-const points: CouplePoint[] = [
-    { id: 1, name: '我', lat: 39.9042, lng: 116.4074, isMe: true, city: '北京', distance: '', snippet: '', avatar: '' },
-    { id: 2, name: '小鹿', lat: 31.2304, lng: 121.4737, isMe: false, city: '上海', distance: '两地相距：1,065 km', snippet: '今天也很想你', avatar: '' }
-]
+// store 实例
+const couple = useCoupleStore()
+// 地球容器
+const globeEl = ref<HTMLElement | null>(null)
+// 地球实例
+let globe: any = null
+// 渲染点位：从后端点位派生，补上距离文案
+const points = computed<CouplePoint[]>(() => {
+    // 取后端数据
+    const raw = couple.mapPoints
+    // 不足两点，距离留空
+    if (raw.length < 2) {
+        // 直接映射
+        return raw.map(p => ({ ...p, distance: '' }))
+    }
+    // 算球面距离
+    const km = haversine(raw[0].lat, raw[0].lng, raw[1].lat, raw[1].lng)
+    // 两点都有位置才显示距离
+    const text = raw.every(p => p.hasLocation) ? `两地相距：${km} km` : 'TA 还没设置位置'
+    // 返回带距离的点位
+    return raw.map(p => ({ ...p, distance: text }))
+})
+// 球面距离算法，单位公里
+function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    // 地球半径公里
+    const R = 6371
+    // 角度转弧度
+    const rad = (d: number) => d * Math.PI / 180
+    // 纬度差
+    const dLat = rad(lat2 - lat1)
+    // 经度差
+    const dLng = rad(lng2 - lng1)
+    // 公式中间量
+    const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2
+    // 返回结果，保留整数
+    return Math.round(2 * R * Math.asin(Math.sqrt(a)))
+}
+// 用当前点位重刷地球图层
+function renderPoints() {
+    // 地球没初始化不画
+    if (!globe) return
+    // 有位置的点才渲染标记
+    const located = points.value.filter(p => p.hasLocation)
+    // 重新绑定 HTML 点位
+    globe.htmlElementsData(located)
+        // 纬度字段
+        .htmlLat((d: CouplePoint) => d.lat)
+        // 经度字段
+        .htmlLng((d: CouplePoint) => d.lng)
+        // 悬浮高度
+        .htmlAltitude(0.05)
+        // 自定义卡片 DOM
+        .htmlElement((d: CouplePoint) => {
+            // 创建容器
+            const div = document.createElement('div')
+            // 类名
+            div.className = 'globe-marker'
+            // 卡片内容，颜色来自后端字段
+            div.innerHTML = `
+                <div class="pin" style="background:${d.color};box-shadow:0 0 12px ${d.color}"></div>
+                <div class="card">
+                  <img class="avatar" src="${d.avatar || '/default-avatar.png'}" />
+                  <div class="info">
+                    <div class="nick">${d.name}</div>
+                    <div class="city">${d.city || d.locationName || '未知地点'}</div>
+                    <div class="distance">🧑‍🤝‍🧑 ${d.distance || '等待 TA 设置位置'}</div>
+                    <div class="snippet">❤️ ${d.snippet}</div>
+                    <div class="snippet">在一起 ${d.daysTogether} 天</div>
+                  </div>
+                </div>`
+            // 鼠标进入显示卡片
+            div.addEventListener('mouseenter', () => div.classList.add('show-card'))
+            // 鼠标离开隐藏卡片
+            div.addEventListener('mouseleave', () => div.classList.remove('show-card'))
+            // 返回 DOM
+            return div
+        })
+    // 只有两点且都有位置才画连线
+    const arcs = located.length === 2
+        // 构造连线数据
+        ? [{
+            // 起点纬度
+            startLat: located[0].lat,
+            // 起点经度
+            startLng: located[0].lng,
+            // 终点纬度
+            endLat: located[1].lat,
+            // 终点经度
+            endLng: located[1].lng,
+            // 渐变色
+            color: [located[0].color, located[1].color]
+        }]
+        // 否则清空连线
+        : []
+    // 重刷连线
+    globe.arcsData(arcs)
+        // 颜色字段
+        .arcColor('color')
+        // 虚线长度
+        .arcDashLength(0.4)
+        // 虚线间隔
+        .arcDashGap(0.2)
+        // 动画时间
+        .arcDashAnimateTime(1500)
+        // 线宽
+        .arcStroke(0.5)
+    // 重刷涟漪
+    globe.ringsData(located)
+        // 纬度字段
+        .ringLat((d: CouplePoint) => d.lat)
+        // 颜色渐变
+        .ringColor(() => (t: any) => `rgba(56,240,255,${1 - t})`)
+        // 最大半径
+        .ringMaxRadius(3)
+        // 扩散速度
+        .ringPropagationSpeed(2)
+        // 重复周期
+        .ringRepeatPeriod(1200)
+    // 两点时飞到中点，单点飞到我
+    if (located.length === 2) {
+        // 中点定位
+        globe.pointOfView({
+            // 纬度中点
+            lat: (located[0].lat + located[1].lat) / 2,
+            // 经度中点
+            lng: (located[0].lng + located[1].lng) / 2,
+            // 高度
+            altitude: 2.2
+        }, 900)
+    } else if (located.length === 1) {
+        // 单点定位
+        globe.pointOfView({ lat: located[0].lat, lng: located[0].lng, altitude: 2.2 }, 900)
+    }
+}
+// 点位数据变化时重刷
+watch(points, renderPoints, { deep: true })
+// 挂载
 onMounted(async () => {
+    // 初始化地球
     // @ts-ignore
     globe = Globe()(globeEl.value!)
+        // 地球贴图
         .globeImageUrl('/textures/earth-dark.jpg')
+        // 地形贴图
         .bumpImageUrl('/textures/earth-topology.png')
+        // 关闭大气层
         .showAtmosphere(false)
+        // 大气颜色
         .atmosphereColor('#38f0ff')
+        // 大气高度
         .atmosphereAltitude(0.25)
+    // 像素比
     globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, 0.8))
+    // 多边形过渡
     globe.polygonsTransitionDuration(0)
-    // 从 public/data 目录下异步请求全球国家边界数据（GeoJSON 格式）
-    const countries = await fetch('/data/countries.geojson').then(r => r.json())
-    // 从 public/data 目录下异步请求中国省市边界数据（GeoJSON 格式）
-    // const provinces = await fetch('/data/100000_full.json').then(r => r.json())
-    // 将国家和省份的边界要素（features 数组）合并，并交给 3D 地球渲染出多边形图层
+    // 加载国界数据
+    // 先拉点位，不等国界数据
+    await couple.loadMapPoints()
+    renderPoints()
+    // 国界数据失败也不影响点位
+    const countries = await fetch('/data/countries.geojson')
+        .then(r => r.json())
+        .catch(() => ({ features: [] }))
     globe.polygonsData(countries.features)
-        // 设置多边形【顶面】的颜色：深蓝灰色，30% 透明度（隐约透出底下的地球贴图）
+        // 顶面色
         .polygonCapColor(() => 'rgba(10,20,40,0.35)')
-        // 设置多边形【侧面】的颜色：更暗的深蓝色，10% 透明度（用于展现厚度，增加立体感）
+        // 侧面色
         .polygonSideColor(() => 'rgba(10,20,40,0.1)')
-        // 设置多边形【边框线】的颜色：亮青色（霓虹发光感，勾勒出国家/省份的轮廓）
+        // 边框色
         .polygonStrokeColor(() => '#7fd4ff')
-        // 设置多边形的【海拔高度】：0.01（微凸起，贴合地球表面，防止高度过高产生穿模闪烁）
-        .polygonAltitude(0.01),
-
-        // 设置渲染 HTML 元素的数据源（points 是一个数组，包含 lat、lng、avatar、name 等字段）
-        // 使用 htmlElementsData 是为了渲染真实的 DOM 元素，而不是 3D 几何体，这样 CSS 样式和 hover 事件才能直接生效
-        globe.htmlElementsData(points)
-            // 告诉地球：从数据的哪个字段读取【纬度】和【经度】
-            .htmlLat((d: CouplePoint) => d.lat)
-            .htmlLng((d: CouplePoint) => d.lng)
-            // 设置 HTML 元素悬浮在距离地球表面多高的地方（0.05 代表稍微浮在空中，避免和地球模型重叠）
-            .htmlAltitude(0.05)
-            // 自定义每一个点位的 DOM 结构（d 代表 points 数组里的每一个对象）
-            .htmlElement((d: CouplePoint) => {
-                // 1. 创建一个普通的 <div> 元素作为容器
-                const div = document.createElement('div')
-                // 2. 给容器加上类名，方便写 CSS 样式
-                div.className = 'globe-marker'
-                // 3. 拼装内部的 HTML 结构（使用模板字符串插入动态数据）
-                // 这里用了一个小技巧：根据 d.isMe 是否为 true，赋予不同的 class（'me' 或 'ta'），方便用 CSS 区分你和我
-                div.innerHTML = `
-        <!-- 这个 pin 小圆点用来在地球上标记位置 -->
-        <div class="pin ${d.isMe ? 'me' : 'ta'}"></div>
-        <!-- 这个 card 卡片就是鼠标悬停时弹出的详细信息 -->
-        <div class="card">
-          <!-- 显示头像，如果没有头像就显示默认图 -->
-          <img class="avatar" src="${d.avatar || '/default-avatar.png'}" />
-          <div class="info">
-            <!-- 显示昵称 -->
-            <div class="nick">${d.name}</div>
-            <!-- 显示所在城市 -->
-            <div class="city">${d.city}</div>
-            <!-- 显示距离信息 -->
-            <div class="distance">🧑‍🤝‍🧑 ${d.distance}</div>
-            <!-- 显示一句恋爱简讯（比如：❤️ 今天也很喜欢你） -->
-            <div class="snippet">❤️ ${d.snippet}</div>
-          </div>
-        </div>`
-                // ↓ 不用 CSS :hover，用真实事件开关卡片
-                div.addEventListener('mouseenter', () => div.classList.add('show-card'))
-                div.addEventListener('mouseleave', () => div.classList.remove('show-card'))
-                // 4. 必须返回这个创建好的 DOM 元素，globe.gl 会接管它并挂载到 3D 地球上
-                return div
-            })
-    // ── 情侣连线 (Arcs) ─────────────────────────
-    // 数据源：取出 points 数组里的前两个点（通常代表“我”和“TA”的坐标）
-    globe.arcsData([{
-        startLat: points[0].lat,    // 起点纬度（你的位置）
-        startLng: points[0].lng,    // 起点经度
-        endLat: points[1].lat,      // 终点纬度（TA的位置）
-        endLng: points[1].lng,      // 终点经度
-        color: ['#38f0ff', '#ff5fa2'] // 自定义字段：连线的渐变色（青色 -> 粉色）
-    }])
-        .arcColor('color')
-        .arcDashLength(0.4)           // 设置连线的虚线长度（0 到 1 之间，0.4 表示虚线占连线的 40%）
-        .arcDashGap(0.2)              // 设置虚线的间隔（0.2 表示空白部分占 20%）
-        .arcDashAnimateTime(1500)     // 动画时间：1500 毫秒，让虚线像流星一样从你飞向 TA
-        .arcStroke(0.5)               // 连线在 3D 空间里的粗细程度
-
-    // ── 涟漪 (Rings) ─────────────────────────
-    // 数据源：整个 points 数组，给每一个坐标点都加上涟漪特效
-    globe.ringsData(points)
-        .ringLat((d: CouplePoint) => d.lat)     // 读取纬度
-        .ringColor(() => (t: any) => `rgba(56,240,255,${1 - t})`) // 动态颜色：t 是动画进度(0~1)，透明度 1-t 表示涟漪越扩散越透明，最终消失
-        .ringMaxRadius(3)                       // 涟漪扩散的最大半径（在地球上看起来像是一个水波纹）
-        .ringPropagationSpeed(2)                // 涟漪扩散的速度
-        .ringRepeatPeriod(1200)                 // 涟漪重复出现的周期（1200 毫秒 = 1.2 秒重新扩散一次，形成“呼吸”感）
-
-    // ── 视角定位 (pointOfView) ─────────────────
-    // 控制 3D 摄像机的视角，直接飞向指定位置
-    globe.pointOfView(
-        { lat: 30, lng: 110, altitude: 2.2 },   // lat: 纬度 30 (大概在中国中部), lng: 经度 110, altitude: 2.2 (相机距离地面的高度/缩放级别)
-        0                                       // 过渡时间：0 表示瞬间定位过去，如果写 2000 就是花 2 秒平滑飞过去
-    )
+        // 海拔
+        .polygonAltitude(0.01)
+    // 先拉后端点位
+    await couple.loadMapPoints()
+    // 手动刷一次
+    renderPoints()
 })
-
+// 卸载销毁地球
 onBeforeUnmount(() => { globe?._destructor?.() })
 </script>
 

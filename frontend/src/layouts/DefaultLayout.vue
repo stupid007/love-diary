@@ -35,6 +35,10 @@ async function onLogout() {
     // 用 replace 跳登录页，避免浏览器后退回到登录态页面
     await router.replace('/login')
 }
+// 返回首页
+function goHome() {
+    router.push('/')
+}
 </script>
 <template>
     <div class="layout">
@@ -43,6 +47,8 @@ async function onLogout() {
             <span class="brand">恋爱日记 祝天下有情人终成眷属</span>
             <!-- 顶部右侧操作区 -->
             <div class="top-right">
+                <!-- 首页按钮：所有页面都有 -->
+                <el-button link class="home-btn" size="small" @click="goHome">⌂ 首页</el-button>
                 <!-- 通知铃铛组件 -->
                 <NotificationBell />
                 <!-- 当前登录用户昵称 -->
@@ -69,7 +75,11 @@ async function onLogout() {
     background: rgba(11, 16, 38, .6);
     border-bottom: 1px solid rgba(255, 213, 150, .2);
 }
-
+/* 首页按钮 */
+.home-btn {
+    color: #ffd596 !important;
+    letter-spacing: 1px;
+}
 /* 品牌名 */
 .brand {
     color: #ffd596;
