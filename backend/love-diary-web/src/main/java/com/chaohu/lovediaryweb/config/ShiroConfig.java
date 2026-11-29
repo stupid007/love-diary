@@ -22,10 +22,10 @@ public class ShiroConfig {
 
     /**
      * 安全管理器。
-     *
+     * <p>
      * ⚠️ 返回类型用 DefaultWebSecurityManager 而不是 SecurityManager：
-     *    java.lang.SecurityManager（JDK 的，Java 17 已废弃）和
-     *    org.apache.shiro.mgt.SecurityManager 同名，裸写会被 java.lang 截胡。
+     * java.lang.SecurityManager（JDK 的，Java 17 已废弃）和
+     * org.apache.shiro.mgt.SecurityManager 同名，裸写会被 java.lang 截胡。
      */
     @Bean
     public DefaultWebSecurityManager securityManager(JwtRealm jwtRealm) {
@@ -42,7 +42,9 @@ public class ShiroConfig {
         return manager;
     }
 
-    /** bean 名 "jwt" 就是下面过滤链里引用的名字 */
+    /**
+     * bean 名 "jwt" 就是下面过滤链里引用的名字
+     */
     @Bean(name = "jwt")
     public JwtFilter jwtFilter(JWTUtil jwtUtil) {
         return new JwtFilter(jwtUtil);
@@ -50,11 +52,11 @@ public class ShiroConfig {
 
     /**
      * 【极易踩的坑】必须阻止 Spring Boot 把 JwtFilter 自动注册成全局 Servlet Filter。
-     *
+     * <p>
      * 原因：JwtFilter 是 jakarta.servlet.Filter 的实现类，
-     *      Spring Boot 会把容器里所有 Filter 类型的 Bean 自动注册到【所有】URL 上。
-     *      这样它会绕过 Shiro 的链规则，连本该放行的 /auth/login 也被拦掉。
-     *
+     * Spring Boot 会把容器里所有 Filter 类型的 Bean 自动注册到【所有】URL 上。
+     * 这样它会绕过 Shiro 的链规则，连本该放行的 /auth/login 也被拦掉。
+     * <p>
      * setEnabled(false) = 告诉 Spring Boot：这个 Filter 只归 Shiro 管，你别插手。
      */
     @Bean
@@ -71,12 +73,17 @@ public class ShiroConfig {
     @Bean
     public ShiroFilterChainDefinition shiroFilterChainDefinition() {
         DefaultShiroFilterChainDefinition definition = new DefaultShiroFilterChainDefinition();
-        definition.addPathDefinition("/auth/register", "anon");   // 注册免登录
-        definition.addPathDefinition("/auth/login", "anon");      // 登录免登录
-        definition.addPathDefinition("/hello", "anon");           // 保留的测试接口
-        // 退出登录放行：即使 token 过期也能拿到成功响应，前端照样清本地
-        definition.addPathDefinition("/auth/logout", "anon");// 其余全部需要 token
+        // 注册免登录
+        definition.addPathDefinition("/auth/register", "anon");
+        // 登录免登录
+        definition.addPathDefinition("/auth/login", "anon");
+        // 退出登录放行：token 过期也能拿到成功响应，前端照样清本地
+        definition.addPathDefinition("/auth/logout", "anon");
+        // 保留的测试接口
+        definition.addPathDefinition("/hello", "anon");
+        // 其余全部需要 token：/couple/**、/user/**、/notify/** 都走这里
         definition.addPathDefinition("/**", "jwt");
+
 
         return definition;
     }

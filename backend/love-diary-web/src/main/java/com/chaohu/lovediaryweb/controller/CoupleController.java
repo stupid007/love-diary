@@ -65,10 +65,10 @@ public class CoupleController {
         return Result.success();
     }
 
-    // 情侣资料：GET /couple/profile
+    // 情侣资料：GET /couple/profile（业务已委托给资料服务，返回完整资料）
     @GetMapping("/profile")
     public Result<CoupleProfileDTO> profile() {
-        // 返回纪念日与双方昵称快照
+        // 返回纪念日、昵称、签名、头像、封面等完整资料
         return Result.success(coupleService.profile());
     }
 }
